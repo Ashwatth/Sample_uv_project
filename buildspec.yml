@@ -1,0 +1,51 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.10
+    commands:
+      - echo "Installing uv..."
+      - pip install --upgrade pip
+      - pip install uv
+      - uv --version
+      
+  pre_build:
+    commands:
+      - echo "Installing project dependencies..."
+      - uv sync
+      
+  build:
+    commands:
+      - echo "Running code formatters and linters..."
+      - uv run black --check sample_uv_project tests
+      - uv run flake8 sample_uv_project tests --max-line-length=88 --extend-ignore=E203,W503
+      - echo "Running type checking..."
+      - uv run mypy sample_uv_project --ignore-missing-imports
+      - echo "Testing calculator functions..."
+      - uv run python -c "from sample_uv_project.calculator import add, subtract, multiply, divide; print(f'2 + 3 = {add(2, 3)}'); print(f'10 - 4 = {subtract(10, 4)}'); print(f'4 * 5 = {multiply(4, 5)}'); print(f'20 / 4 = {divide(20, 4)}')"
+      
+  post_build:
+    commands:
+      - echo "Running unit tests with coverage..."
+      - uv run pytest -v --cov=sample_uv_project --cov-report=term --cov-report=xml --cov-report=html
+      - echo "Building distribution packages..."
+      - uv build
+      - echo "Build completed successfully!"
+
+reports:
+  pytest_reports:
+    files:
+      - 'coverage.xml'
+    file-format: 'COBERTURAXML'
+
+artifacts:
+  files:
+    - 'dist/**/*'
+    - 'htmlcov/**/*'
+    - 'coverage.xml'
+  name: sample-uv-project-artifacts
+
+cache:
+  paths:
+    - '.venv/**/*'
